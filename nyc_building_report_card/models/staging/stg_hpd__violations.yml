@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: stg_hpd__violations
+    description: >
+      One row per HPD Housing Maintenance Code violation in the download, with
+      types set. No filters. Written by Claude for Follow-up 1.
+    columns:
+      - name: violation_id
+        description: "HPD's violation ID."
+        data_tests:
+          - unique
+          - not_null
+      - name: bbl
+        description: "Borough-block-lot ID, the key that joins to dim_building. Rebuilt from boroid, block and lot where HPD left it blank."
+        data_tests:
+          # A handful of rows without a BBL shouldn't stop the build, but you
+          # want to hear about them, so this one warns instead of failing.
+          - not_null:
+              config:
+                severity: warn
+      - name: is_bbl_rebuilt
+        description: "True where bbl was rebuilt from its parts because the source column was blank."
+      - name: violation_class
+        description: "A (non-hazardous), B (hazardous), C (immediately hazardous) or I (an information order)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C', 'I']
+      - name: inspection_date
+        description: "The inspection that found the condition. The 24-month window counts on this date."
+        data_tests:
+          - not_null
+      - name: nov_issued_date
+        description: "When the notice of violation went to the owner."
+      - name: current_status
+        description: "HPD's latest status text, e.g. VIOLATION CLOSED or NOV SENT OUT."
+      - name: is_open
+        description: "True where violationstatus is Open."
+      - name: is_rent_impairing
+        description: "True where HPD marked the violation rent impairing."

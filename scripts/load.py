@@ -21,6 +21,8 @@ TABLES = {
     "raw_pluto": ("pluto_26v3.csv", "read_csv"),
     "raw_streeteasy": ("medianAskingRent_All.csv", "read_csv"),
     "raw_nta": ("nta_2020.geojson", "st_read"),
+    # Pulled by download_hpd.py, not download.py (Follow-up 1, Dec 2026).
+    "raw_hpd_violations": ("hpd_violations.csv", "read_csv"),
 }
 
 # 4. Logging setup
@@ -30,7 +32,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 # 5. load_table(con, table, path, reader): build one raw table from one file
 def load_table(con, table, path, reader):
     if not path.exists():
-        raise FileNotFoundError(f"{path} not found. Run python scripts/download.py first.")
+        raise FileNotFoundError(f"{path} not found. Run python scripts/download.py (and download_hpd.py for HPD) first.")
 
     if reader == "read_csv":
         sql = f"CREATE OR REPLACE TABLE {table} AS SELECT * FROM read_csv(?, header = true, all_varchar = true)"

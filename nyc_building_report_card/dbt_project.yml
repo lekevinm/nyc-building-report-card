@@ -46,3 +46,10 @@ vars:
   # Trailing 12-month median rent: a StreetEasy neighborhood counts only if at
   # least this many of the 12 months have a rent (SPEC section 3, Nov 24, 2026).
   rent_12m_min_months: 9
+
+  # HPD condition layer (SPEC Follow-up 1, Dec 2026).
+  # Points per violation by class. Class I (information orders) isn't listed,
+  # so it carries no points and fct_violations drops it.
+  hpd_class_weights: {'A': 1, 'B': 3, 'C': 5}
+  # Months of inspections counted, ending at the newest inspection in the data.
+  hpd_window_months: 24
