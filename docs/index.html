@@ -25,6 +25,9 @@
   .swatch { width: 18px; height: 12px; border: 1px solid #bbb; }
   .filter label { display: block; font-size: 12px; margin-bottom: 4px; }
   .filter input { width: 180px; }
+  .filter fieldset { border: 0; margin: 0 0 8px; padding: 0; }
+  .filter fieldset label { display: flex; align-items: center; gap: 6px; }
+  .filter input[type=radio] { width: auto; margin: 0; }
   .leaflet-tooltip table, .leaflet-popup-content table { border-collapse: collapse; }
   .leaflet-tooltip td, .leaflet-popup-content td { padding: 1px 8px 1px 0; }
   .leaflet-tooltip td:last-child, .leaflet-popup-content td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -38,30 +41,48 @@
 <body>
 <header>
   <h1>NYC Building Report Card</h1>
-  <p>Median asking rent and the rental building stock, by neighborhood. Hover for numbers, click for StreetEasy listings.</p>
+  <p>Median asking rent, the rental building stock and HPD violation records, by neighborhood. Hover for numbers, click for StreetEasy listings.</p>
 </header>
 
 <div id="map"></div>
 
 <footer>
-  <p>Rents are StreetEasy median <em>asking</em> rents, all unit sizes. Signed leases often come in lower. Map color: trailing 12-month median, 12 months ending <span id="asof">…</span>. Gray: no StreetEasy rent for the area (all of Staten Island, some Bronx areas, parks and airports).</p>
+  <p>Rents are StreetEasy median <em>asking</em> rents, all unit sizes. Signed leases often come in lower. Rent colors: trailing 12-month median, 12 months ending <span id="asof">…</span>. Gray: no StreetEasy rent for the area (all of Staten Island, some Bronx areas, parks and airports), or no rental buildings when coloring by violations.</p>
+  <p>HPD violations: Housing Maintenance Code violations from inspections between <span id="condfrom">…</span> and <span id="condto">…</span>, weighted by class (A non-hazardous = 1, B hazardous = 3, C immediately hazardous = 5) and counted against the rental buildings below. "Per 10 units" pools every rental building in the area, so large buildings count in proportion to their size. Derived from public records: it shows where inspectors issued violations, which follows tenant complaints, and is not a rating of any building's safety.</p>
   <p>Rental buildings: PLUTO 26v3 lots in building classes C (walk-up) and D (elevator) with 3+ residential units, excluding co-ops and condos. Elevator share is the share of those buildings in class D.</p>
-  <p>Sources: rent data from the <a href="https://streeteasy.com/blog/data-dashboard/">StreetEasy Data Dashboard</a>; building data from <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/mappluto-pluto-change">NYC DCP PLUTO</a>; 2020 NTA boundaries from <a href="https://data.cityofnewyork.us/d/9nt8-h7nd">NYC Open Data</a>. Method and code: <a href="https://github.com/lekevinm/nyc-building-report-card">GitHub</a>.</p>
+  <p>Sources: rent data from the <a href="https://streeteasy.com/blog/data-dashboard/">StreetEasy Data Dashboard</a>; building data from <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/mappluto-pluto-change">NYC DCP PLUTO</a>; 2020 NTA boundaries and <a href="https://data.cityofnewyork.us/d/wvxf-dwi5">HPD violations</a> from NYC Open Data. Method and code: <a href="https://github.com/lekevinm/nyc-building-report-card">GitHub</a>.</p>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // ---- Settings ----------------------------------------------------------
-const COLOR_FIELD = "rent_12m_median";   // which rent colors the map
-// Sequential blues, light (cheaper) to dark (pricier); one color per bin.
-const NO_DATA = "#d9d9d9";   // residential, but no StreetEasy rent
+// Two ways to color the map; the toggle in the top-right panel switches.
+// Each uses sequential colors, light (low) to dark (high), one per bin.
+const NO_DATA = "#d9d9d9";   // residential, but no value (no StreetEasy rent, or no rental buildings)
 const NON_RES = "#f2f2f2";   // parks, airports, cemeteries (nta_type not 0)
-const COLORS = ["#eff3ff", "#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"];
+const VIEWS = {
+  rent: {
+    field: "rent_12m_median",
+    title: "12-month median asking rent",
+    colors: ["#eff3ff", "#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"],
+    noData: "No StreetEasy rent",
+  },
+  condition: {
+    field: "violations_per_10_units",
+    title: "HPD violations per 10 units (weighted, 24 months)",
+    colors: ["#feedde", "#fdd0a2", "#fdae6b", "#fd8d3c", "#e6550d", "#a63603"],
+    noData: "No rental buildings",
+  },
+};
+let view = "rent";   // set by the toggle
 
 // ---- Formatting helpers -------------------------------------------------
 const money = v => v == null ? "n/a" : "$" + v.toLocaleString("en-US");
 const pct = v => v == null ? "n/a" : Math.round(v * 100) + "%";
 const plain = v => v == null ? "n/a" : String(v);
+const num1 = v => v == null ? "n/a" : v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+const fmtFor = name => name === "rent" ? money : num1;
+const dateLabel = iso => new Date(iso + "T00:00:00").toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const monthLabel = ym => {
   const [y, m] = ym.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
@@ -95,17 +116,28 @@ L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_L
 Promise.all([
   fetch("data/nta.geojson").then(r => r.json()),
   fetch("data/neighborhood_profile.json").then(r => r.json()),
-]).then(([shapes, profile]) => {
-  const hoods = profile.neighborhoods;
+  fetch("data/neighborhood_condition.json").then(r => r.json()),
+]).then(([shapes, profile, condition]) => {
+  // One object per NTA with the profile and the HPD condition fields together.
+  const hoods = {};
+  for (const [code, h] of Object.entries(profile.neighborhoods)) hoods[code] = { ...h, ...(condition[code] || {}) };
   document.getElementById("asof").textContent = monthLabel(profile.rent_latest_month);
+  const anyCond = Object.values(condition)[0];
+  document.getElementById("condfrom").textContent = dateLabel(anyCond.condition_window_start);
+  document.getElementById("condto").textContent = dateLabel(anyCond.condition_window_end);
 
-  const rents = Object.values(hoods).map(h => h[COLOR_FIELD]).filter(v => v != null);
-  const breaks = quantileBreaks(rents, COLORS.length);
+  // Values and quantile breaks for each view, worked out once.
+  const valuesFor = {}, breaksFor = {};
+  for (const [name, v] of Object.entries(VIEWS)) {
+    valuesFor[name] = Object.values(hoods).map(h => h[v.field]).filter(x => x != null);
+    breaksFor[name] = quantileBreaks(valuesFor[name], v.colors.length);
+  }
   let minElevator = 0;   // set by the slider
 
   const fillFor = h => {
-    if (h[COLOR_FIELD] == null) return h.nta_type === 0 ? NO_DATA : NON_RES;
-    return COLORS[binFor(h[COLOR_FIELD], breaks)];
+    const v = VIEWS[view];
+    if (h[v.field] == null) return h.nta_type === 0 ? NO_DATA : NON_RES;
+    return v.colors[binFor(h[v.field], breaksFor[view])];
   };
   // Below the slider's minimum (or no rental buildings at all, once the
   // slider is above 0%): fade the area out instead of removing it.
@@ -130,6 +162,10 @@ Promise.all([
       <tr><td>Elevator share</td><td>${pct(h.elevator_share)}</td></tr>
       <tr><td>Median year built</td><td>${plain(h.median_yearbuilt)}</td></tr>
       <tr><td>Median units per building</td><td>${plain(h.median_unitsres)}</td></tr>
+      <tr><td colspan="2" class="sub" style="padding-top:4px">HPD violations, last 24 months</td></tr>
+      <tr><td>Weighted, per 10 units</td><td>${num1(h.violations_per_10_units)}</td></tr>
+      <tr><td>Buildings with a class C</td><td>${pct(h.share_buildings_with_class_c)}</td></tr>
+      <tr><td>Violations still open</td><td>${pct(h.share_still_open)}</td></tr>
     </table>`;
 
   const header = h => `<div class="name">${h.nta_name}</div><div class="sub">${h.borough}${
@@ -155,17 +191,22 @@ Promise.all([
 
   // ---- Legend ----
   const legend = L.control({ position: "bottomright" });
-  legend.onAdd = () => {
-    const div = L.DomUtil.create("div", "panel");
-    const edges = [Math.min(...rents), ...breaks, Math.max(...rents)];
-    let html = "<h2>12-month median asking rent</h2>";
-    COLORS.forEach((c, i) => {
-      html += `<div class="legend-row"><span class="swatch" style="background:${c}"></span>${money(edges[i])}–${money(edges[i + 1])}</div>`;
+  let legendDiv;
+  const drawLegend = () => {
+    const v = VIEWS[view], vals = valuesFor[view], fmt = fmtFor(view);
+    const edges = [Math.min(...vals), ...breaksFor[view], Math.max(...vals)];
+    let html = `<h2>${v.title}</h2>`;
+    v.colors.forEach((c, i) => {
+      html += `<div class="legend-row"><span class="swatch" style="background:${c}"></span>${fmt(edges[i])}–${fmt(edges[i + 1])}</div>`;
     });
-    html += `<div class="legend-row"><span class="swatch" style="background:${NO_DATA}"></span>No StreetEasy rent</div>`;
+    html += `<div class="legend-row"><span class="swatch" style="background:${NO_DATA}"></span>${v.noData}</div>`;
     html += `<div class="legend-row"><span class="swatch" style="background:${NON_RES}"></span>Park, airport or other non-residential</div>`;
-    div.innerHTML = html;
-    return div;
+    legendDiv.innerHTML = html;
+  };
+  legend.onAdd = () => {
+    legendDiv = L.DomUtil.create("div", "panel");
+    drawLegend();
+    return legendDiv;
   };
   legend.addTo(map);
 
@@ -173,7 +214,12 @@ Promise.all([
   const filter = L.control({ position: "topright" });
   filter.onAdd = () => {
     const div = L.DomUtil.create("div", "panel filter");
-    div.innerHTML = `<h2>Filter</h2>
+    div.innerHTML = `<h2>Color by</h2>
+      <fieldset>
+        <label><input type="radio" name="view" value="rent" checked> Median asking rent</label>
+        <label><input type="radio" name="view" value="condition"> HPD violations per 10 units</label>
+      </fieldset>
+      <h2>Filter</h2>
       <label for="elev">Elevator buildings: at least <strong id="elevval">0%</strong></label>
       <input id="elev" type="range" min="0" max="100" step="5" value="0">`;
     L.DomEvent.disableClickPropagation(div);   // dragging the slider shouldn't pan the map
@@ -185,6 +231,11 @@ Promise.all([
     document.getElementById("elevval").textContent = e.target.value + "%";
     layer.setStyle(style);
   });
+  document.querySelectorAll('input[name="view"]').forEach(r => r.addEventListener("change", e => {
+    view = e.target.value;
+    layer.setStyle(style);
+    drawLegend();
+  }));
 
   map.fitBounds(layer.getBounds());
 }).catch(err => {
