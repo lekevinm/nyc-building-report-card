@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC Building Report Card</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root {
+    --ink: #1f2328;
+    --muted: #59636e;
+    --line: #d1d9e0;
+    --panel: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  body { display: flex; flex-direction: column; }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  header h1 { font-size: 17px; margin: 0; }
+  header p { margin: 0; color: var(--muted); }
+  #map { flex: 1; min-height: 360px; }
+  .panel { background: var(--panel); padding: 10px 12px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .panel h2 { font-size: 13px; margin: 0 0 6px; }
+  .legend-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .swatch { width: 18px; height: 12px; border: 1px solid #bbb; }
+  .filter label { display: block; font-size: 12px; margin-bottom: 4px; }
+  .filter input { width: 180px; }
+  .leaflet-tooltip table, .leaflet-popup-content table { border-collapse: collapse; }
+  .leaflet-tooltip td, .leaflet-popup-content td { padding: 1px 8px 1px 0; }
+  .leaflet-tooltip td:last-child, .leaflet-popup-content td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .name { font-weight: 600; font-size: 14px; }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  footer { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  footer p { margin: 2px 0; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NYC Building Report Card</h1>
+  <p>Median asking rent and the rental building stock, by neighborhood. Hover for numbers, click for StreetEasy listings.</p>
+</header>
+
+<div id="map"></div>
+
+<footer>
+  <p>Rents are StreetEasy median <em>asking</em> rents, all unit sizes. Signed leases often come in lower. Map color: trailing 12-month median, 12 months ending <span id="asof">…</span>. Gray: no StreetEasy rent for the area (all of Staten Island, some Bronx areas, parks and airports).</p>
+  <p>Rental buildings: PLUTO 26v3 lots in building classes C (walk-up) and D (elevator) with 3+ residential units, excluding co-ops and condos. Elevator share is the share of those buildings in class D.</p>
+  <p>Sources: rent data from the <a href="https://streeteasy.com/blog/data-dashboard/">StreetEasy Data Dashboard</a>; building data from <a href="https://www.nyc.gov/content/planning/pages/resources/datasets/mappluto-pluto-change">NYC DCP PLUTO</a>; 2020 NTA boundaries from <a href="https://data.cityofnewyork.us/d/9nt8-h7nd">NYC Open Data</a>. Method and code: <a href="https://github.com/lekevinm/nyc-building-report-card">GitHub</a>.</p>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ---- Settings ----------------------------------------------------------
+const COLOR_FIELD = "rent_12m_median";   // which rent colors the map
+// Sequential blues, light (cheaper) to dark (pricier); one color per bin.
+const NO_DATA = "#d9d9d9";   // residential, but no StreetEasy rent
+const NON_RES = "#f2f2f2";   // parks, airports, cemeteries (nta_type not 0)
+const COLORS = ["#eff3ff", "#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"];
+
+// ---- Formatting helpers -------------------------------------------------
+const money = v => v == null ? "n/a" : "$" + v.toLocaleString("en-US");
+const pct = v => v == null ? "n/a" : Math.round(v * 100) + "%";
+const plain = v => v == null ? "n/a" : String(v);
+const monthLabel = ym => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
+};
+
+// StreetEasy rental search URL from a neighborhood name, e.g.
+// "Upper West Side" -> https://streeteasy.com/for-rent/upper-west-side
+// Built from the name, so a few areas may land on a search page instead.
+const streeteasyUrl = area =>
+  "https://streeteasy.com/for-rent/" +
+  area.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Quantile breaks: each bin holds about the same number of neighborhoods,
+// so the colors spread across the map instead of bunching at the low end.
+function quantileBreaks(values, bins) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const breaks = [];
+  for (let i = 1; i < bins; i++) breaks.push(sorted[Math.floor((i / bins) * sorted.length)]);
+  return breaks;
+}
+const binFor = (v, breaks) => breaks.filter(b => v >= b).length;
+
+// ---- Map ---------------------------------------------------------------
+const map = L.map("map", { minZoom: 10, maxZoom: 16 }).setView([40.70, -73.94], 11);
+// Esri World Light Gray Canvas (no API key). Tile order is {z}/{y}/{x}.
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+  maxNativeZoom: 16,
+  attribution: 'Tiles &copy; <a href="https://www.esri.com">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+}).addTo(map);
+
+Promise.all([
+  fetch("data/nta.geojson").then(r => r.json()),
+  fetch("data/neighborhood_profile.json").then(r => r.json()),
+]).then(([shapes, profile]) => {
+  const hoods = profile.neighborhoods;
+  document.getElementById("asof").textContent = monthLabel(profile.rent_latest_month);
+
+  const rents = Object.values(hoods).map(h => h[COLOR_FIELD]).filter(v => v != null);
+  const breaks = quantileBreaks(rents, COLORS.length);
+  let minElevator = 0;   // set by the slider
+
+  const fillFor = h => {
+    if (h[COLOR_FIELD] == null) return h.nta_type === 0 ? NO_DATA : NON_RES;
+    return COLORS[binFor(h[COLOR_FIELD], breaks)];
+  };
+  // Below the slider's minimum (or no rental buildings at all, once the
+  // slider is above 0%): fade the area out instead of removing it.
+  const passes = h => minElevator === 0 || (h.elevator_share != null && h.elevator_share >= minElevator);
+
+  const style = f => {
+    const h = hoods[f.properties.nta_code];
+    const on = passes(h);
+    return {
+      fillColor: fillFor(h),
+      fillOpacity: on ? 0.85 : 0.08,
+      color: on ? "#ffffff" : "#e0e0e0",
+      weight: 1,
+    };
+  };
+
+  const statsTable = h => `
+    <table>
+      <tr><td>Rent, ${monthLabel(profile.rent_latest_month)}</td><td>${money(h.rent_latest)}</td></tr>
+      <tr><td>Rent, 12-month median</td><td>${money(h.rent_12m_median)}</td></tr>
+      <tr><td>Rental buildings</td><td>${h.building_count.toLocaleString("en-US")}</td></tr>
+      <tr><td>Elevator share</td><td>${pct(h.elevator_share)}</td></tr>
+      <tr><td>Median year built</td><td>${plain(h.median_yearbuilt)}</td></tr>
+      <tr><td>Median units per building</td><td>${plain(h.median_unitsres)}</td></tr>
+    </table>`;
+
+  const header = h => `<div class="name">${h.nta_name}</div><div class="sub">${h.borough}${
+    h.streeteasy_areas ? " · StreetEasy: " + h.streeteasy_areas : ""}</div>`;
+
+  const links = h => {
+    if (!h.streeteasy_areas) return "<p>No StreetEasy neighborhood mapped to this area.</p>";
+    const items = h.streeteasy_areas.split(", ").map(a =>
+      `<a href="${streeteasyUrl(a)}" target="_blank" rel="noopener">${a} rentals on StreetEasy</a>`);
+    return "<p>" + items.join("<br>") + "</p>";
+  };
+
+  const layer = L.geoJSON(shapes, {
+    style,
+    onEachFeature: (f, lyr) => {
+      const h = hoods[f.properties.nta_code];
+      lyr.bindTooltip(header(h) + statsTable(h), { sticky: true });
+      lyr.bindPopup(header(h) + statsTable(h) + links(h));
+      lyr.on("mouseover", () => lyr.setStyle({ weight: 2.5, color: "#333" }));
+      lyr.on("mouseout", () => layer.resetStyle(lyr));
+    },
+  }).addTo(map);
+
+  // ---- Legend ----
+  const legend = L.control({ position: "bottomright" });
+  legend.onAdd = () => {
+    const div = L.DomUtil.create("div", "panel");
+    const edges = [Math.min(...rents), ...breaks, Math.max(...rents)];
+    let html = "<h2>12-month median asking rent</h2>";
+    COLORS.forEach((c, i) => {
+      html += `<div class="legend-row"><span class="swatch" style="background:${c}"></span>${money(edges[i])}–${money(edges[i + 1])}</div>`;
+    });
+    html += `<div class="legend-row"><span class="swatch" style="background:${NO_DATA}"></span>No StreetEasy rent</div>`;
+    html += `<div class="legend-row"><span class="swatch" style="background:${NON_RES}"></span>Park, airport or other non-residential</div>`;
+    div.innerHTML = html;
+    return div;
+  };
+  legend.addTo(map);
+
+  // ---- Elevator-share filter ----
+  const filter = L.control({ position: "topright" });
+  filter.onAdd = () => {
+    const div = L.DomUtil.create("div", "panel filter");
+    div.innerHTML = `<h2>Filter</h2>
+      <label for="elev">Elevator buildings: at least <strong id="elevval">0%</strong></label>
+      <input id="elev" type="range" min="0" max="100" step="5" value="0">`;
+    L.DomEvent.disableClickPropagation(div);   // dragging the slider shouldn't pan the map
+    return div;
+  };
+  filter.addTo(map);
+  document.getElementById("elev").addEventListener("input", e => {
+    minElevator = Number(e.target.value) / 100;
+    document.getElementById("elevval").textContent = e.target.value + "%";
+    layer.setStyle(style);
+  });
+
+  map.fitBounds(layer.getBounds());
+}).catch(err => {
+  document.getElementById("map").innerHTML =
+    `<p style="padding:16px">Couldn't load the data files (${err}). If you opened index.html straight from disk, serve the docs folder instead: python -m http.server -d docs 8000</p>`;
+});
+</script>
+</body>
+</html>
