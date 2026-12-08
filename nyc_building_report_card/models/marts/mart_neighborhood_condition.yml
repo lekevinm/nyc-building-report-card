@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: mart_neighborhood_condition
+    description: >
+      One row per 2020 NTA (all 262), with HPD violations at the NTA's rental
+      buildings over the 24-month window: counts, a weighted rate per 10
+      units, the median building score, and the shares of buildings with any
+      violation and with a class C. NTAs with no rental buildings have NULL
+      rates. Scores come from public HPD records; they describe cited
+      conditions, not whether a building is safe. Joins to
+      mart_neighborhood_profile on nta_code.
+    columns:
+      - name: nta_code
+        description: "2020 NTA code. One row per NTA."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_neighborhood_profile')
+                field: nta_code
+      - name: condition_window_start
+        description: "First inspection date counted. The same on every row."
+        data_tests:
+          - not_null
+      - name: condition_window_end
+        description: "Newest inspection date in the data. The same on every row."
+        data_tests:
+          - not_null
+      - name: violation_count
+        description: "Class A, B and C violations at the NTA's rental buildings in the window."
+        data_tests:
+          - not_null
+      - name: class_c_count
+        description: "Class C (immediately hazardous) violations in the window."
+      - name: open_count
+        description: "Of those, how many HPD still shows as open."
+      - name: violations_per_10_units
+        description: "Weighted points (A = 1, B = 3, C = 5) over all the NTA's rental units, times 10. NULL with no rental buildings."
+      - name: median_building_score
+        description: "Median of the NTA's buildings' violation_score."
+      - name: share_buildings_with_violations
+        description: "Share of the NTA's rental buildings with at least one violation in the window."
+      - name: share_buildings_with_class_c
+        description: "Share with at least one class C violation in the window."
+      - name: share_still_open
+        description: "Share of the window's violations still open. NULL with no violations."

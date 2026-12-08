@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: int_buildings__violations
+    description: >
+      One row per rental building in dim_building, with counts of its HPD
+      violations in the 24-month window by class, how many are still open,
+      weighted points, and violation_score (points per 10 residential units).
+      Buildings with no violations have zeros.
+    columns:
+      - name: bbl
+        description: "Borough-block-lot ID. One row per rental building."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_building')
+                field: bbl
+      - name: nta_code
+        description: "From dim_building. NULL for the 80 buildings that couldn't be placed."
+      - name: violation_count
+        description: "Class A, B and C violations inspected in the window."
+        data_tests:
+          - not_null
+      - name: class_c_count
+        description: "Class C (immediately hazardous) violations in the window."
+      - name: open_count
+        description: "Of the window's violations, how many HPD still shows as open."
+      - name: violation_points
+        description: "Sum of class weights (A = 1, B = 3, C = 5 by default)."
+        data_tests:
+          - not_null
+      - name: violation_score
+        description: "violation_points per 10 residential units, to 2 decimals. 0 for a building with no violations."
+        data_tests:
+          - not_null

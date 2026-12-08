@@ -53,3 +53,22 @@ sources:
             data_tests:
               - unique
               - not_null
+      - name: raw_hpd_violations
+        description: >
+          HPD Housing Maintenance Code Violations (NYC Open Data wvxf-dwi5),
+          violations inspected in the last 25 months, pulled by
+          scripts/download_hpd.py. Address, apartment and violation text are
+          left out of the pull. Every column is VARCHAR.
+        # Source freshness: dbt source freshness compares the newest inspection
+        # date in the data with now. It catches the city falling behind on
+        # publishing, not just a stale download. dbt build doesn't run it.
+        loaded_at_field: "try_cast(inspectiondate as timestamp)"
+        freshness:
+          warn_after: {count: 14, period: day}
+          error_after: {count: 45, period: day}
+        columns:
+          - name: violationid
+            description: "HPD's violation ID. One row per violation."
+            data_tests:
+              - unique
+              - not_null

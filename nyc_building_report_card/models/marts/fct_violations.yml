@@ -1,0 +1,51 @@
+version: 2
+
+models:
+  - name: fct_violations
+    description: >
+      One row per HPD violation of class A, B or C inspected in the
+      var('hpd_window_months') months (24) ending at the newest inspection in
+      the data, weighted by class with var('hpd_class_weights'). A plain table
+      for now; Follow-up 1 makes it incremental.
+    columns:
+      - name: violation_id
+        description: "HPD's violation ID."
+        data_tests:
+          - unique
+          - not_null
+      - name: bbl
+        description: "Borough-block-lot ID. Covers every building HPD cited, not just rentals; the building score keeps only dim_building's."
+      - name: violation_class
+        description: "A, B or C."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C']
+      - name: class_weight
+        description: "Points for the class: A = 1, B = 3, C = 5 by default."
+        data_tests:
+          - not_null
+      - name: window_end_date
+        description: "The newest inspection date in the data, where the window ends. The same on every row."
+        data_tests:
+          - not_null
+
+unit_tests:
+  # Fixed input rows and the rows we expect back. Checks the weights, that
+  # class I drops out, and both edges of the window. The newest inspection
+  # here is 2026-11-30, so the window keeps 2024-12-01 and drops 2024-11-30.
+  - name: test_fct_violations_window_and_weights
+    model: fct_violations
+    given:
+      - input: ref('stg_hpd__violations')
+        rows:
+          - {violation_id: 1, bbl: 1000010001, violation_class: 'A', inspection_date: '2026-11-30'}
+          - {violation_id: 2, bbl: 1000010001, violation_class: 'B', inspection_date: '2024-12-01'}
+          - {violation_id: 3, bbl: 1000010001, violation_class: 'C', inspection_date: '2024-11-30'}
+          - {violation_id: 4, bbl: 1000010001, violation_class: 'I', inspection_date: '2026-06-01'}
+          - {violation_id: 5, bbl: 1000010002, violation_class: 'C', inspection_date: '2025-06-15'}
+    expect:
+      rows:
+        - {violation_id: 1, class_weight: 1}
+        - {violation_id: 2, class_weight: 3}
+        - {violation_id: 5, class_weight: 5}
