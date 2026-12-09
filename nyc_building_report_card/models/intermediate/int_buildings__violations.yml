@@ -19,10 +19,18 @@ models:
                 field: bbl
       - name: nta_code
         description: "From dim_building. NULL for the 80 buildings that couldn't be placed."
+      - name: has_elevator
+        description: "From dim_building. True for PLUTO class D (elevator), false for class C (walk-up)."
+      - name: unitsres
+        description: "Residential units, from dim_building (3 or more). The denominator of violation_score."
       - name: violation_count
         description: "Class A, B and C violations inspected in the window."
         data_tests:
           - not_null
+      - name: class_a_count
+        description: "Class A (non-hazardous) violations in the window."
+      - name: class_b_count
+        description: "Class B (hazardous) violations in the window."
       - name: class_c_count
         description: "Class C (immediately hazardous) violations in the window."
       - name: open_count

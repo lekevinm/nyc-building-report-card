@@ -4,8 +4,8 @@ Spec: `specs/02-dbt-docs-pages.md`. Branch: `02-dbt-docs`, from `main` at e66321
 
 ## Steps
 
-- [ ] 1. Write this progress file and commit it.
-- [ ] 2. Fill the missing descriptions in `models/marts/` and `models/intermediate/` from each model's SQL and header comment. No SQL changes. Check: a script over `manifest.json` and `catalog.json` finds no model or column without a description.
+- [x] 1. Write this progress file and commit it.
+- [x] 2. Fill the missing descriptions in `models/marts/` and `models/intermediate/` from each model's SQL and header comment. No SQL changes. Check: a script over `manifest.json` and `catalog.json` finds no model or column without a description.
 - [ ] 3. `models/overview.md` with the `__overview__` doc block, and `models/exposures.yml` for the map page. Check: `dbt parse` passes and the exposure lists its marts.
 - [ ] 4. Replace `nyc_building_report_card/README.md` with three lines pointing to the root README.
 - [ ] 5. `docs` target in the Makefile; generate `docs/dbt/index.html` and print its size (stop if over 10 MB). Check: opens at http://localhost:8000/dbt/ with the lineage graph, and has no row data.
@@ -34,3 +34,7 @@ make docs
 ls -lh docs/dbt/index.html
 cd nyc_building_report_card && ../.venv/bin/dbt build
 ```
+
+## Results
+
+- Step 2: added the 9 column descriptions listed above. Rechecked against the manifest and catalog: 0 marts or intermediate models are missing a model or column description.

@@ -25,6 +25,16 @@ models:
         description: "Points for the class: A = 1, B = 3, C = 5 by default."
         data_tests:
           - not_null
+      - name: inspection_date
+        description: "The inspection that found the condition. The window counts on this date."
+      - name: nov_issued_date
+        description: "When the notice of violation went to the owner. Can be NULL."
+      - name: current_status
+        description: "HPD's latest status text, e.g. VIOLATION CLOSED or NOV SENT OUT, as of the download."
+      - name: is_open
+        description: "True where HPD's violation status is Open, as of the download."
+      - name: is_rent_impairing
+        description: "True where HPD marked the violation rent impairing."
       - name: window_end_date
         description: "The newest inspection date in the data, where the window ends. The same on every row."
         data_tests:
