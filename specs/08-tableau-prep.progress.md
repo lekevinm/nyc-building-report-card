@@ -8,7 +8,7 @@ Spec: `specs/08-tableau-prep.md`. Branch: `08-tableau-prep`, from `main` at e663
 - [x] 2. `scripts/export_tableau.py` writing CSVs to `data/tableau/`, `data/tableau/` in `.gitignore`, and a `tableau` Makefile target. Check: `make tableau` prints rows and size per file, and `git status` shows nothing under `data/`.
 - [x] 3. `TABLEAU.md`: one section per SPEC chart, in order, with file, fields, concept and click path, the FIXED LOD and YoY calcs written out, a "not tested" note, and the rent vs condition scatter marked "after Follow-up 1". Check: every row of the SPEC chart table has a section.
 - [x] 4. Write-up outline (headings plus one line each) at the end of `TABLEAU.md`.
-- [ ] 5. Full `dbt build`, push, PR.
+- [x] 5. Full `dbt build`, push, PR.
 
 ## Open questions and defaults used
 
@@ -30,3 +30,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 
 - Step 2: `make tableau` wrote neighborhood_profile.csv (262 rows), buildings.csv (142,940 rows, 11.2 MB), rent_monthly.csv (36,764 rows, 2.5 MB), nta_to_streeteasy.csv (222 rows) and nta.geojson (0.3 MB). neighborhood_value.csv was skipped because spec 05 isn't merged. `.gitignore` had no final newline, so the first append glued `data/tableau/` onto `.user.yml`. That's fixed, and both patterns work: `git status` shows nothing under `data/` and no `.user.yml`.
 - Steps 3 and 4 (one commit, since both are in `TABLEAU.md`): one section for each of the 10 rows in the SPEC chart table, in order, plus the "After Follow-up 1" scatter and the write-up outline. The FIXED LOD (chart 3), the YoY LOOKUP calc (chart 8) and the base-month index calc (chart 9) are written out. The untested note is at the top.
+- Step 5: full `dbt build` PASS=83. Pushed and PR opened.
