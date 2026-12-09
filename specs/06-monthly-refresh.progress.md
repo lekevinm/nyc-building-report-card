@@ -4,8 +4,8 @@ Spec: `specs/06-monthly-refresh.md`. Branch: `06-monthly-refresh`, from `main` a
 
 ## Steps
 
-- [ ] 1. Write this progress file and commit it.
-- [ ] 2. Part A: `macros/rent_exceptions.sql`, with each exempt NTA and why.
+- [x] 1. Write this progress file and commit it.
+- [x] 2. Part A: `macros/rent_exceptions.sql`, with each exempt NTA and why.
 - [ ] 3. Part A: `assert_matched_ntas_have_rent.sql` reads the macro. Check: it still passes.
 - [ ] 4. Part A: `tests/assert_rent_exceptions_still_needed.sql` with `severity = 'warn'`. Check: it passes with 0 rows today, and warns if an exempt NTA is given a rent (a temporary local check, not committed).
 - [ ] 5. Part B: `scripts/run_summary.py` writes the run summary as Markdown. Check: run it locally after a dbt build.
@@ -43,3 +43,7 @@ cd nyc_building_report_card && ../.venv/bin/dbt build -s assert_matched_ntas_hav
 make build export docs chart
 cd nyc_building_report_card && ../.venv/bin/dbt build
 ```
+
+## Results
+
+- Step 2: `macros/rent_exceptions.sql` returns both lists, and `dbt compile --inline` shows BX0202,BX1004,BX1104 and BX1001,QN0703,QN1304,BX1004,BX1104. The reasons are Jinja comments, because SQL `--` comments can't sit inside a Jinja expression.
