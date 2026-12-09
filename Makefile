@@ -35,6 +35,7 @@ export: ## Write the map page's data files to docs/data/
 	$(PYTHON) scripts/export.py
 	$(PYTHON) scripts/export_condition.py
 	$(PYTHON) scripts/export_value.py
+	$(PYTHON) scripts/export_buildings.py
 
 # 4. Targets added by later specs: docs (02), chart (03), tableau (08).
 docs: ## Build the dbt docs site into docs/dbt/index.html (one static file)
