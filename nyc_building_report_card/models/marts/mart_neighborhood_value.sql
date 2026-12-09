@@ -4,8 +4,9 @@
 -- index that combines a rent percentile and a condition percentile.
 --
 -- Rent is neighborhood-wide: StreetEasy's median asking rent isn't split by
--- building type, so rent_12m_median and rent_percentile are the same in all
--- three rows of an NTA, and only the condition side changes with the type.
+-- building type, so rent_12m_median is the same in all three rows of an NTA.
+-- rent_percentile can still differ a little between types, because each type
+-- ranks a different set of NTAs (only those with 20+ buildings of the type).
 --
 -- Percentiles are percent_rank() among ranked NTAs of the same type,
 -- citywide: 0 = cheapest / fewest violations per 10 units, 1 = the most.
