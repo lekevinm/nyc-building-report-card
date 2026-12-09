@@ -34,6 +34,7 @@ build: ## dbt deps (if packages.yml exists) and dbt build, in nyc_building_repor
 export: ## Write the map page's data files to docs/data/
 	$(PYTHON) scripts/export.py
 	$(PYTHON) scripts/export_condition.py
+	$(PYTHON) scripts/export_value.py
 
 # 4. Later specs add their targets here: docs (02), chart (03), tableau (08).
 
