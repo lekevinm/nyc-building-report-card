@@ -4,8 +4,8 @@ Spec: `specs/05-value-view.md`. Branch: `05-value-view`, from `main` at e66321a 
 
 ## Steps
 
-- [ ] 1. Write this progress file and commit it.
-- [ ] 2. Vars `value_min_buildings` and `value_rent_weight` in `dbt_project.yml`; `models/marts/mart_neighborhood_value.sql` and `.yml` with descriptions on every column, and the generic tests (unique and not_null on the key, accepted_values on `building_type`). Check: `dbt build -s +mart_neighborhood_value+` passes, 786 rows.
+- [x] 1. Write this progress file and commit it.
+- [x] 2. Vars `value_min_buildings` and `value_rent_weight` in `dbt_project.yml`; `models/marts/mart_neighborhood_value.sql` and `.yml` with descriptions on every column, and the generic tests (unique and not_null on the key, accepted_values on `building_type`). Check: `dbt build -s +mart_neighborhood_value+` passes, 786 rows.
 - [ ] 3. Singular tests: all = elevator + walk-up counts; percentiles and index in range when ranked and NULL when not; 'all' rows' `violations_per_10_units` match `mart_neighborhood_condition`. Check: `dbt build -s mart_neighborhood_value+` passes.
 - [ ] 4. `scripts/export_value.py` writes `docs/data/neighborhood_value.json`, and it's added to the Makefile's `export` target. Check: `make export`, size under 300 KB. Push the branch.
 - [ ] 5. Page: building-type control (All / Elevator / Walk-up), a "Value index" Color by option, a legend per view, the tooltip lines, and the note under the map. Check: `make serve` in a browser, each view.
@@ -28,3 +28,7 @@ make export
 make serve    # http://localhost:8000
 cd nyc_building_report_card && ../.venv/bin/dbt build
 ```
+
+## Results
+
+- Step 2: `dbt build -s +mart_neighborhood_value+` PASS=81. 786 rows. Ranked NTAs: all 171, elevator 119, walkup 170. value_index ranges 16 to 84 (all), 24 to 79 (elevator), 16 to 88 (walkup). The index never reaches 0 or 100, because no NTA is both the cheapest and the least cited.
