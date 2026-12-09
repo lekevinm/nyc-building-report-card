@@ -4,8 +4,8 @@ Spec: `specs/03-readme-chart.md`. Branch: `03-readme-chart`, from `main` at e663
 
 ## Steps
 
-- [ ] 1. Write this progress file and commit it.
-- [ ] 2. `pip install matplotlib` into `.venv` and add `matplotlib` to `requirements.txt`. Check: `.venv/bin/python -c "import matplotlib"`.
+- [x] 1. Write this progress file and commit it.
+- [x] 2. `pip install matplotlib` into `.venv` and add `matplotlib` to `requirements.txt`. Check: `.venv/bin/python -c "import matplotlib"`.
 - [ ] 3. `scripts/make_chart.py`: reads `data/nyc.duckdb` read-only, prints n and Spearman, writes `docs/img/rent_vs_violations.png`. Check: run it and compare n and Spearman with the README (171, -0.49).
 - [ ] 4. Add a `chart` target to the Makefile. Check: `make help` lists it and `make chart` writes the PNG.
 - [ ] 5. README Findings: add the image under the "Rent and condition" bullet, with alt text. **Blocked until Kevin decides on the Spearman difference (see below).**

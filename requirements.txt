@@ -3,3 +3,4 @@ duckdb
 ipykernel
 pandas
 dbt-duckdb
+matplotlib
