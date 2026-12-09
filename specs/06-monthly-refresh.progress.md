@@ -9,7 +9,7 @@ Spec: `specs/06-monthly-refresh.md`. Branch: `06-monthly-refresh`, from `main` a
 - [x] 3. Part A: `assert_matched_ntas_have_rent.sql` reads the macro. Check: it still passes.
 - [x] 4. Part A: `tests/assert_rent_exceptions_still_needed.sql` with `severity = 'warn'`. Check: it passes with 0 rows today, and warns if an exempt NTA is given a rent (a temporary local check, not committed).
 - [x] 5. Part B: `scripts/run_summary.py` writes the run summary as Markdown. Check: run it locally after a dbt build.
-- [ ] 6. Part B: `.github/workflows/monthly-refresh.yml`. Check: the YAML parses, and the commands it runs work locally with the runner's overrides (`make build export docs chart PYTHON=… DBT=…`).
+- [x] 6. Part B: `.github/workflows/monthly-refresh.yml`. Check: the YAML parses, and the commands it runs work locally with the runner's overrides (`make build export docs chart PYTHON=… DBT=…`).
 - [ ] 7. Full `dbt build`, push, PR with the first-run checklist and what Kevin sets in GitHub.
 
 ## Why each NTA is exempt (from the Dec 8 data; StreetEasy latest month Oct 2026)
@@ -50,3 +50,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 - Step 3: `assert_matched_ntas_have_rent` reads the macro. The compiled SQL has the same two `not in` lists as before, and the test passes.
 - Step 4: `assert_rent_exceptions_still_needed` (warn) passes with 0 rows. Checked that it flags a stale exemption: on a scratch copy of the database in the session scratchpad (deleted after; `data/` untouched), I gave BX0202 a rent_latest and QN0703 a rent_12m_median. The compiled test returned exactly those two rows.
 - Step 5: `scripts/run_summary.py` after a full dbt build (PASS=97) prints raw row counts (raw_pluto 858,312, raw_streeteasy 182, raw_nta 262, raw_hpd_violations 2,008,168), the latest rent month Oct 2026, the HPD window 2024-12-06 to 2026-12-05, and dbt status counts. I also fed it a fake `warn` result whose SQL lists the exempt NTAs, and it printed the rows as a table.
+- Step 6: `.github/workflows/monthly-refresh.yml` parses (schedule `0 14 3 * *` plus workflow_dispatch, 8 steps). `make -n all docs chart PYTHON=python DBT=dbt` prints the expected runner commands. Running `make build export docs chart` locally with the overrides pointed at .venv passed (dbt PASS=97), and only `docs/dbt/index.html` changed, because this branch adds two tests and a macro. I restored that file so it doesn't collide with PR 12, and the first refresh will regenerate it. The download step and the workflow itself can't run until the file is on main.
