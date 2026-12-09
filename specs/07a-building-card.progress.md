@@ -4,8 +4,8 @@ Spec: `specs/07-building-shortlist.md`, part 07a. Branch: `07a-building-card`, f
 
 ## Steps
 
-- [ ] 1. Record the decision in the spec, write this progress file, commit.
-- [ ] 2. Add `address` and `zipcode` to `stg_pluto__lots` and `dim_building`, with yml descriptions. Check: `dbt build -s stg_pluto__lots+` passes.
+- [x] 1. Record the decision in the spec, write this progress file, commit.
+- [x] 2. Add `address` and `zipcode` to `stg_pluto__lots` and `dim_building`, with yml descriptions. Check: `dbt build -s stg_pluto__lots+` passes.
 - [ ] 3. `mart_building_card` and its yml, with key tests, a relationship to `dim_building`, and singular tests that reconcile counts with `int_buildings__violations`. Check: `dbt build -s +mart_building_card+` passes.
 - [ ] 4. `scripts/export_buildings.py` writes shards to `docs/data/buildings/`, and it's added to `make export`. Check: number of files, largest file, total size. Over 30 MB: stop and ask.
 - [ ] 5. Full `dbt build`, push, PR.
@@ -27,3 +27,7 @@ make export
 du -sh docs/data/buildings && ls docs/data/buildings | wc -l
 cd nyc_building_report_card && ../.venv/bin/dbt build
 ```
+
+## Results
+
+- Step 2: `address` and `zipcode` added to `stg_pluto__lots` and `dim_building`, with descriptions and `not_null` on `dim_building.address`. `dbt build -s stg_pluto__lots+` PASS=51. Side effect: `make tableau`'s buildings.csv now has the two columns too, since it selects `dim_building.*`. Both are public PLUTO fields.

@@ -13,7 +13,9 @@ with lots as (
         numfloors,
         yearbuilt,
         latitude,
-        longitude
+        longitude,
+        address,
+        zipcode
     from {{ ref('stg_pluto__lots') }}
 ),
 
@@ -43,7 +45,9 @@ joined as (
         rentals.numfloors,
         rentals.yearbuilt,
         rentals.latitude,                                -- kept for the Tableau building-point fallback
-        rentals.longitude
+        rentals.longitude,
+        rentals.address,                                 -- public PLUTO fields for the building card (spec 07a)
+        rentals.zipcode
     from rentals
     left join lot_ntas
         on rentals.bbl = lot_ntas.bbl

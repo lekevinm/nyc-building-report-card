@@ -42,3 +42,9 @@ models:
         description: "Lot latitude, for a building-point map."
       - name: longitude
         description: "Lot longitude, for a building-point map."
+      - name: address
+        description: "Street address from PLUTO, for the building card (spec 07a). Every rental building has one."
+        data_tests:
+          - not_null
+      - name: zipcode
+        description: "ZIP code from PLUTO, as text. NULL for 75 rental buildings."
