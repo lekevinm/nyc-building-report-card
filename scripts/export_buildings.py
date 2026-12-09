@@ -2,9 +2,12 @@
 # Reads mart_building_card from data/nyc.duckdb and writes small JSON shards to
 # docs/data/buildings/, so the page fetches only the shards its BBLs need:
 #   docs/data/buildings/index.json   column order, window months, counts
-#   docs/data/buildings/1-00.json    borough 1, blocks 00000-00999, keyed by BBL
-# A shard's name is the borough digit and the first two digits of the 5-digit
-# block (BBL = 1 borough digit + 5 block digits + 4 lot digits). Each shard is
+#   docs/data/buildings/1-000.json   borough 1, blocks 00000-00099, keyed by BBL
+# A shard's name is the borough digit and the first three digits of the 5-digit
+# block (BBL = 1 borough digit + 5 block digits + 4 lot digits). Three digits,
+# not the spec's original two, keeps every shard under about 260 KB (Kevin,
+# Dec 8, 2026); with two, most blocks share "00" to "09" and shards reach 1.9 MB.
+# Each shard is
 #   {"buildings": {"1000050010": [value, value, ...], ...}}
 # with the values in index.json's column order, so names aren't repeated.
 # Run after dbt build (or: make export). Safe to rerun: the folder is rebuilt.
@@ -26,6 +29,7 @@ OUT_DIR = REPO_ROOT / "docs" / "data" / "buildings"
 
 # 3. Config
 MAX_TOTAL_MB = 30  # the spec's budget; over it, stop and ask Kevin
+BLOCK_DIGITS = 3   # leading block digits in a shard name (see the header)
 # Card fields, in the order each building's list holds them. nta_name isn't
 # here: the page reads it from neighborhood_profile.json by nta_code.
 COLUMNS = [
@@ -39,10 +43,11 @@ COLUMNS = [
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
-# 5. shard_name(bbl): borough digit + first two block digits, e.g. 1000050010 -> "1-00"
+# 5. shard_name(bbl): borough digit + first BLOCK_DIGITS block digits,
+# e.g. 1000050010 -> "1-000"
 def shard_name(bbl):
     text = f"{bbl:010d}"
-    return f"{text[0]}-{text[1:3]}"
+    return f"{text[0]}-{text[1:1 + BLOCK_DIGITS]}"
 
 
 # 6. compact(value): JSON-friendly and short. Dates to ISO text, whole floats to
