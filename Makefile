@@ -16,7 +16,7 @@ DBT_DIR := nyc_building_report_card
 # 2. A bare `make` prints the help instead of starting a long download.
 .DEFAULT_GOAL := help
 
-.PHONY: help all download load build export serve clean
+.PHONY: help all download load build export tableau serve clean
 
 # 3. Pipeline targets, in run order.
 all: download load build export ## Run the whole pipeline: download, load, build, export
@@ -35,7 +35,9 @@ export: ## Write the map page's data files to docs/data/
 	$(PYTHON) scripts/export.py
 	$(PYTHON) scripts/export_condition.py
 
-# 4. Later specs add their targets here: docs (02), chart (03), tableau (08).
+# 4. Targets added by later specs: docs (02), chart (03), tableau (08).
+tableau: ## Write the Tableau CSVs to data/tableau/ (gitignored); see TABLEAU.md
+	$(PYTHON) scripts/export_tableau.py
 
 # 5. Helpers.
 serve: ## Serve docs/ at http://localhost:8000
