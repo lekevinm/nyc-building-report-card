@@ -6,7 +6,7 @@ Spec: `specs/01-makefile.md`. Branch: `01-makefile`, from `main` at 8dd1974.
 
 - [x] 1. Write this progress file and commit it.
 - [x] 2. Add `Makefile` at the repo root: `download`, `load`, `build`, `export`, `serve`, `all`, `clean`, `help`. Check: `make help` lists every target, and `make -n all` prints the expected commands in order.
-- [ ] 3. Update the README's "How to run": `make all` first, step-by-step commands kept under it. Check: read the section back.
+- [x] 3. Update the README's "How to run": `make all` first, step-by-step commands kept under it. Check: read the section back.
 - [ ] 4. Run `make build export` on the existing `data/nyc.duckdb`. Check: dbt build passes, and `git status docs/data/` shows whether any file changed.
 - [ ] 5. Write up the clean-clone check (commands only, not run) for the PR, with the Dec 7 HPD download time.
 - [ ] 6. Push and open the PR.
