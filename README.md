@@ -32,6 +32,8 @@ From the first full run, with violations inspected from 2024-12-06 to 2026-12-05
 
 ## Models
 
+**Docs:** every model, column and test, with the lineage graph from raw tables to the map, at [lekevinm.github.io/nyc-building-report-card/dbt](https://lekevinm.github.io/nyc-building-report-card/dbt/). Rebuild it with `make docs`.
+
 ```
 raw (data/nyc.duckdb, loaded as text by scripts/load.py)
  └─ staging        stg_pluto__lots, stg_nta__boundaries, stg_streeteasy__rents, stg_hpd__violations
