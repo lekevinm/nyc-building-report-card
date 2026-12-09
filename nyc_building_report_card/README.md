@@ -1,15 +1,4 @@
-Welcome to your new dbt project!
+# nyc_building_report_card (dbt project)
 
-### Using the starter project
-
-Try running the following commands:
-- dbt run
-- dbt test
-
-
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [chat](https://community.getdbt.com/) on Slack for live discussions and support
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+This folder is the dbt project for the NYC Building Report Card. What it builds, the findings and how to run it are in the [root README](../README.md).
+Run dbt from this folder (`profiles.yml` is here), or use `make build` from the repo root. The model docs are at https://lekevinm.github.io/nyc-building-report-card/dbt/.
