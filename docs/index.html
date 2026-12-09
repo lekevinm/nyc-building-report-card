@@ -47,6 +47,7 @@
 <div id="map"></div>
 
 <footer>
+  <p><strong>Value index</strong> (0 to 100): ranks each neighborhood against the others on rent and HPD violations together, half each by default. Higher means cheaper and fewer weighted violations per 10 units than other ranked neighborhoods; it is relative, not a grade. Rent is the neighborhood's 12-month median asking rent for all StreetEasy listings, so it doesn't change with the building type. Only the condition side does, and it is derived from public HPD records. A neighborhood is ranked for a building type when it has 20 or more rental buildings of that type and a StreetEasy rent. The tooltip shows both percentiles, so you can see which side drives the index.</p>
   <p>Rents are StreetEasy median <em>asking</em> rents, all unit sizes. Signed leases often come in lower. Rent colors: trailing 12-month median, 12 months ending <span id="asof">…</span>. Gray: no StreetEasy rent for the area (all of Staten Island, some Bronx areas, parks and airports), or no rental buildings when coloring by violations.</p>
   <p>HPD violations: Housing Maintenance Code violations from inspections between <span id="condfrom">…</span> and <span id="condto">…</span>, weighted by class (A non-hazardous = 1, B hazardous = 3, C immediately hazardous = 5) and counted against the rental buildings below. "Per 10 units" pools every rental building in the area, so large buildings count in proportion to their size. Derived from public records: it shows where inspectors issued violations, which follows tenant complaints, and is not a rating of any building's safety.</p>
   <p>Rental buildings: PLUTO 26v3 lots in building classes C (walk-up) and D (elevator) with 3+ residential units, excluding co-ops and condos. Elevator share is the share of those buildings in class D.</p>
@@ -56,32 +57,51 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // ---- Settings ----------------------------------------------------------
-// Two ways to color the map; the toggle in the top-right panel switches.
+// Three ways to color the map; the toggle in the top-right panel switches.
 // Each uses sequential colors, light (low) to dark (high), one per bin.
+// get(h) reads the view's number for one neighborhood.
 const NO_DATA = "#d9d9d9";   // residential, but no value (no StreetEasy rent, or no rental buildings)
 const NON_RES = "#f2f2f2";   // parks, airports, cemeteries (nta_type not 0)
 const VIEWS = {
   rent: {
-    field: "rent_12m_median",
+    get: h => h.rent_12m_median,
     title: "12-month median asking rent",
     colors: ["#eff3ff", "#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c"],
     noData: "No StreetEasy rent",
   },
   condition: {
-    field: "violations_per_10_units",
+    get: h => h.violations_per_10_units,
     title: "HPD violations per 10 units (weighted, 24 months)",
     colors: ["#feedde", "#fdd0a2", "#fdae6b", "#fd8d3c", "#e6550d", "#a63603"],
     noData: "No rental buildings",
   },
+  // specs/05-value-view.md: fixed bins of 20 points (the index is already a
+  // rank, so quantiles would add nothing). Darker = higher = better value.
+  value: {
+    get: h => (valueByType[buildingType][h.nta_code] || {}).value_index,
+    title: "Value index",
+    colors: ["#edf8e9", "#bae4b3", "#74c476", "#31a354", "#006d2c"],
+    breaks: [20, 40, 60, 80],
+    range: [0, 100],
+    noData: "Not ranked",
+  },
 };
-let view = "rent";   // set by the toggle
+const TYPE_LABELS = { all: "all rental buildings", elevator: "elevator buildings", walkup: "walk-up buildings" };
+let view = "rent";          // set by the Color by toggle
+let buildingType = "all";   // set by the Building type toggle (value index only)
+let valueByType = { all: {}, elevator: {}, walkup: {} };   // filled from neighborhood_value.json
 
 // ---- Formatting helpers -------------------------------------------------
 const money = v => v == null ? "n/a" : "$" + v.toLocaleString("en-US");
 const pct = v => v == null ? "n/a" : Math.round(v * 100) + "%";
 const plain = v => v == null ? "n/a" : String(v);
 const num1 = v => v == null ? "n/a" : v.toLocaleString("en-US", { maximumFractionDigits: 1 });
-const fmtFor = name => name === "rent" ? money : num1;
+const fmtFor = name => name === "rent" ? money : name === "value" ? plain : num1;
+const ordinal = p => {   // 0.871 -> "87th"
+  if (p == null) return "n/a";
+  const n = Math.round(p * 100), t = n % 100;
+  return n + (t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+};
 const dateLabel = iso => new Date(iso + "T00:00:00").toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const monthLabel = ym => {
   const [y, m] = ym.split("-").map(Number);
@@ -117,27 +137,32 @@ Promise.all([
   fetch("data/nta.geojson").then(r => r.json()),
   fetch("data/neighborhood_profile.json").then(r => r.json()),
   fetch("data/neighborhood_condition.json").then(r => r.json()),
-]).then(([shapes, profile, condition]) => {
+  fetch("data/neighborhood_value.json").then(r => r.json()),
+]).then(([shapes, profile, condition, value]) => {
   // One object per NTA with the profile and the HPD condition fields together.
+  // The value view stays in valueByType, one set per building type.
+  valueByType = value;
   const hoods = {};
-  for (const [code, h] of Object.entries(profile.neighborhoods)) hoods[code] = { ...h, ...(condition[code] || {}) };
+  for (const [code, h] of Object.entries(profile.neighborhoods)) hoods[code] = { ...h, ...(condition[code] || {}), nta_code: code };
   document.getElementById("asof").textContent = monthLabel(profile.rent_latest_month);
   const anyCond = Object.values(condition)[0];
   document.getElementById("condfrom").textContent = dateLabel(anyCond.condition_window_start);
   document.getElementById("condto").textContent = dateLabel(anyCond.condition_window_end);
 
-  // Values and quantile breaks for each view, worked out once.
+  // Values and quantile breaks for the rent and HPD views, worked out once.
+  // The value view has fixed breaks, so it works for every building type.
   const valuesFor = {}, breaksFor = {};
   for (const [name, v] of Object.entries(VIEWS)) {
-    valuesFor[name] = Object.values(hoods).map(h => h[v.field]).filter(x => x != null);
+    if (v.breaks) { breaksFor[name] = v.breaks; continue; }
+    valuesFor[name] = Object.values(hoods).map(v.get).filter(x => x != null);
     breaksFor[name] = quantileBreaks(valuesFor[name], v.colors.length);
   }
   let minElevator = 0;   // set by the slider
 
   const fillFor = h => {
-    const v = VIEWS[view];
-    if (h[v.field] == null) return h.nta_type === 0 ? NO_DATA : NON_RES;
-    return v.colors[binFor(h[v.field], breaksFor[view])];
+    const v = VIEWS[view], x = v.get(h);
+    if (x == null) return h.nta_type === 0 ? NO_DATA : NON_RES;
+    return v.colors[binFor(x, breaksFor[view])];
   };
   // Below the slider's minimum (or no rental buildings at all, once the
   // slider is above 0%): fade the area out instead of removing it.
@@ -166,7 +191,25 @@ Promise.all([
       <tr><td>Weighted, per 10 units</td><td>${num1(h.violations_per_10_units)}</td></tr>
       <tr><td>Buildings with a class C</td><td>${pct(h.share_buildings_with_class_c)}</td></tr>
       <tr><td>Violations still open</td><td>${pct(h.share_still_open)}</td></tr>
+      ${valueRows(h)}
     </table>`;
+
+  // Value index rows for the selected building type, or why it isn't ranked.
+  const valueRows = h => {
+    const r = valueByType[buildingType][h.nta_code] || {};
+    let body;
+    if (r.is_ranked) {
+      body = `<tr><td>Value index</td><td>${r.value_index}</td></tr>
+      <tr><td>Rent percentile (0 = cheapest)</td><td>${ordinal(r.rent_percentile)}</td></tr>
+      <tr><td>Violations percentile (0 = fewest)</td><td>${ordinal(r.condition_percentile)}</td></tr>`;
+    } else {
+      const why = h.nta_type !== 0 ? "not a residential area"
+        : (r.building_count || 0) < 20 ? "fewer than 20 rental buildings of this type"
+        : "no StreetEasy rent";
+      body = `<tr><td colspan="2">Not ranked (${why})</td></tr>`;
+    }
+    return `<tr><td colspan="2" class="sub" style="padding-top:4px">Value, ${TYPE_LABELS[buildingType]}</td></tr>` + body;
+  };
 
   const header = h => `<div class="name">${h.nta_name}</div><div class="sub">${h.borough}${
     h.streeteasy_areas ? " · StreetEasy: " + h.streeteasy_areas : ""}</div>`;
@@ -182,8 +225,9 @@ Promise.all([
     style,
     onEachFeature: (f, lyr) => {
       const h = hoods[f.properties.nta_code];
-      lyr.bindTooltip(header(h) + statsTable(h), { sticky: true });
-      lyr.bindPopup(header(h) + statsTable(h) + links(h));
+      // Functions, so the text follows the Building type toggle.
+      lyr.bindTooltip(() => header(h) + statsTable(h), { sticky: true });
+      lyr.bindPopup(() => header(h) + statsTable(h) + links(h));
       lyr.on("mouseover", () => lyr.setStyle({ weight: 2.5, color: "#333" }));
       lyr.on("mouseout", () => layer.resetStyle(lyr));
     },
@@ -193,9 +237,11 @@ Promise.all([
   const legend = L.control({ position: "bottomright" });
   let legendDiv;
   const drawLegend = () => {
-    const v = VIEWS[view], vals = valuesFor[view], fmt = fmtFor(view);
-    const edges = [Math.min(...vals), ...breaksFor[view], Math.max(...vals)];
+    const v = VIEWS[view], fmt = fmtFor(view);
+    const ends = v.range || [Math.min(...valuesFor[view]), Math.max(...valuesFor[view])];
+    const edges = [ends[0], ...breaksFor[view], ends[1]];
     let html = `<h2>${v.title}</h2>`;
+    if (view === "value") html += `<div class="sub">${TYPE_LABELS[buildingType]}; higher = cheaper and fewer violations</div>`;
     v.colors.forEach((c, i) => {
       html += `<div class="legend-row"><span class="swatch" style="background:${c}"></span>${fmt(edges[i])}–${fmt(edges[i + 1])}</div>`;
     });
@@ -218,6 +264,13 @@ Promise.all([
       <fieldset>
         <label><input type="radio" name="view" value="rent" checked> Median asking rent</label>
         <label><input type="radio" name="view" value="condition"> HPD violations per 10 units</label>
+        <label><input type="radio" name="view" value="value"> Value index</label>
+      </fieldset>
+      <h2>Building type <span class="sub">(value index)</span></h2>
+      <fieldset>
+        <label><input type="radio" name="btype" value="all" checked> All</label>
+        <label><input type="radio" name="btype" value="elevator"> Elevator</label>
+        <label><input type="radio" name="btype" value="walkup"> Walk-up</label>
       </fieldset>
       <h2>Filter</h2>
       <label for="elev">Elevator buildings: at least <strong id="elevval">0%</strong></label>
@@ -233,6 +286,11 @@ Promise.all([
   });
   document.querySelectorAll('input[name="view"]').forEach(r => r.addEventListener("change", e => {
     view = e.target.value;
+    layer.setStyle(style);
+    drawLegend();
+  }));
+  document.querySelectorAll('input[name="btype"]').forEach(r => r.addEventListener("change", e => {
+    buildingType = e.target.value;
     layer.setStyle(style);
     drawLegend();
   }));
