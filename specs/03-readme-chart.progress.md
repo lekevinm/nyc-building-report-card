@@ -9,7 +9,7 @@ Spec: `specs/03-readme-chart.md`. Branch: `03-readme-chart`, from `main` at e663
 - [x] 3. `scripts/make_chart.py`: reads `data/nyc.duckdb` read-only, prints n and Spearman, writes `docs/img/rent_vs_violations.png`. Check: run it and compare n and Spearman with the README (171, -0.49).
 - [x] 4. Add a `chart` target to the Makefile. Check: `make help` lists it and `make chart` writes the PNG.
 - [x] 5. README Findings: add the image under the "Rent and condition" bullet, with alt text.
-- [ ] 6. Open the PNG and describe it to Kevin. Run the full `dbt build`, push, and open the PR.
+- [x] 6. Open the PNG and describe it to Kevin. Run the full `dbt build`, push, and open the PR.
 
 ## Open questions and defaults used
 
@@ -33,3 +33,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 - Step 3: `scripts/make_chart.py` logs `n = 171 neighborhoods, Spearman = -0.4848 (rounds to -0.48)` and writes `docs/img/rent_vs_violations.png`, 1200 x 800 px, 80 KB, white background. n matches the README. Spearman is -0.48 against the README's -0.49 (see open questions).
 - Step 4: `make help` lists `chart`. `make chart` rewrote the PNG byte for byte (git shows no change), so reruns are stable. `chart` isn't part of `all`; spec 06 calls it on its own.
 - Step 5: README "Rent and condition" bullet changed from Spearman -0.49 to -0.48 (Kevin's call), and the image added under it with alt text. No other README text changed. -0.49 appeared nowhere else in the README or the page.
+- Step 6: PNG opened and described to Kevin. Full `dbt build`: PASS=83 WARN=0 ERROR=0.
