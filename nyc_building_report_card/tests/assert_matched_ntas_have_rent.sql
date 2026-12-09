@@ -3,6 +3,8 @@
 -- Known gaps from the rent definitions (SPEC section 3, Nov 24, 2026) are
 -- exempt per column: their StreetEasy neighborhoods have no rent in the latest
 -- month, or fewer than var('rent_12m_min_months') of the trailing 12 months.
+-- The exempt codes live in macros/rent_exceptions.sql, which
+-- assert_rent_exceptions_still_needed.sql also reads (spec 06).
 -- Returns one row per failing NTA; zero rows means the test passes.
 
 {{ config(severity = 'error') }}
@@ -27,12 +29,13 @@ check_rent as (
         rent_latest,
         rent_12m_median
     from profile
+    {%- set exceptions = rent_exceptions() %}
     where (rent_latest is null and 
     -- no rent in latest month
-    nta_code not in ('BX0202', 'BX1004', 'BX1104')) 
+    nta_code not in ('{{ exceptions['rent_latest'] | join("', '") }}')) 
     or (rent_12m_median is null and 
     -- fewer than 9 of the trailing 12 months
-    nta_code not in ('BX1001', 'QN0703', 'QN1304', 'BX1004', 'BX1104'))
+    nta_code not in ('{{ exceptions['rent_12m_median'] | join("', '") }}'))
 
 )
 

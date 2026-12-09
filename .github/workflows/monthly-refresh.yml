@@ -1,0 +1,75 @@
+# Monthly refresh: download, load, build, export, docs and chart on a fresh
+# runner, then commit the page's data, the dbt docs and the README chart.
+# Runs on the 3rd of each month at 14:00 UTC, or by hand from the Actions tab
+# (Monthly refresh > Run workflow). If any step fails, nothing is committed.
+# The runner starts empty, so download_hpd.py pulls all 25 months each time,
+# which also picks up status changes on old violations.
+# Written by Claude Code from specs/06-monthly-refresh.md (Dec 8, 2026).
+
+name: Monthly refresh
+
+on:
+  schedule:
+    - cron: "0 14 3 * *"   # minute hour day-of-month month day-of-week (UTC)
+  workflow_dispatch:
+
+# No permissions at the workflow level; the job asks for what it needs.
+permissions: {}
+
+# A manual run and the scheduled one never push at the same time.
+concurrency:
+  group: monthly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write   # to push the refresh commit
+    env:
+      # Optional. Raises the NYC Open Data rate limit; empty when the secret isn't set.
+      NYC_OPEN_DATA_APP_TOKEN: ${{ secrets.NYC_OPEN_DATA_APP_TOKEN }}
+      # The runner has no .venv; pip installs into setup-python's Python.
+      MAKE_TOOLS: PYTHON=python DBT=dbt
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Download, load, build, export
+        run: make all $MAKE_TOOLS
+
+      - name: dbt docs
+        run: make docs $MAKE_TOOLS
+
+      - name: README chart
+        run: make chart $MAKE_TOOLS
+
+      # Runs even if a step above failed, so a failed run still says how far it got.
+      - name: Run summary
+        if: always()
+        run: python scripts/run_summary.py
+
+      # Only reached when every step above passed.
+      - name: Commit the refreshed files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data docs/dbt docs/img
+          if git diff --cached --quiet; then
+            echo "Nothing changed; no commit." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Monthly refresh $(date -u +%Y-%m)"
+            git push
+            echo "Committed: Monthly refresh $(date -u +%Y-%m)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
