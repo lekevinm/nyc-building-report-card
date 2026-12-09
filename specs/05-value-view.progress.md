@@ -9,7 +9,7 @@ Spec: `specs/05-value-view.md`. Branch: `05-value-view`, from `main` at e66321a 
 - [x] 3. Singular tests: all = elevator + walk-up counts; percentiles and index in range when ranked and NULL when not; 'all' rows' `violations_per_10_units` match `mart_neighborhood_condition`. Check: `dbt build -s mart_neighborhood_value+` passes.
 - [x] 4. `scripts/export_value.py` writes `docs/data/neighborhood_value.json`, and it's added to the Makefile's `export` target. Check: `make export`, size under 300 KB. Push the branch.
 - [x] 5. Page: building-type control (All / Elevator / Walk-up), a "Value index" Color by option, a legend per view, the tooltip lines, and the note under the map. Check: `make serve` in a browser, each view.
-- [ ] 6. Top 10 and bottom 10 by value index ('all'), full `dbt build`, push, PR.
+- [x] 6. Top 10 and bottom 10 by value index ('all'), full `dbt build`, push, PR.
 
 ## Open questions and defaults used
 
@@ -37,3 +37,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 - Step 3: three singular tests (`assert_value_all_equals_elevator_plus_walkup`, `assert_value_index_in_range`, `assert_value_all_matches_condition`) pass. `dbt build -s mart_neighborhood_value+` PASS=13.
 - Step 4: `make export` writes `docs/data/neighborhood_value.json`, 150 KB (budget 300). It has 262 NTAs per type, ranked 171 / 119 / 170. The other `docs/data/` files are unchanged. Branch pushed.
 - Step 5: checked in the browser against `docs/` on localhost:8000, at 1280 x 900 and at the pane's default size, with no console errors. Rent and HPD legends are unchanged. Value view fill counts match the ranked counts: all 171 (0 to 20: 2, 20 to 40: 38, 40 to 60: 89, 60 to 80: 38, 80 to 100: 4), elevator 119, walkup 170, with 65 non-residential NTAs in every view. Tooltip checks: Financial District-Battery Park City shows index 52 in all (rent 95th, violations 0th) and in elevator (93rd, 3rd), and "Not ranked (fewer than 20 rental buildings of this type)" in walk-up. West Farms shows "Not ranked (no StreetEasy rent)" and Pelham Bay Park "not a residential area". The legend subtitle follows the type. At the pane's small default height the legend overlaps the bottom of the Color by panel, which the taller top-right panel makes more likely. It doesn't at 1280 x 900.
+- Step 6: full `dbt build` PASS=96 (1 seed, 8 tables, 4 views, 82 data tests, 1 unit test). Top and bottom 10 are in the PR.
