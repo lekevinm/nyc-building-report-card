@@ -10,10 +10,13 @@ exposures:
       The Leaflet map on GitHub Pages (docs/index.html). scripts/export.py
       writes nta.geojson from stg_nta__boundaries and neighborhood_profile.json
       from mart_neighborhood_profile; scripts/export_condition.py writes
-      neighborhood_condition.json from mart_neighborhood_condition.
+      neighborhood_condition.json from mart_neighborhood_condition;
+      scripts/export_value.py writes neighborhood_value.json from
+      mart_neighborhood_value.
     depends_on:
       - ref('mart_neighborhood_profile')
       - ref('mart_neighborhood_condition')
+      - ref('mart_neighborhood_value')
       - ref('stg_nta__boundaries')
     owner:
       name: Kevin Le
