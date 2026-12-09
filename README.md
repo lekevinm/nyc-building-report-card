@@ -62,6 +62,14 @@ The weights and window are dbt vars in `dbt_project.yml` (`hpd_class_weights`, `
 Python 3.13, from the repo root:
 
 ```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+make all     # download, load, build, export (the HPD download takes about 40 minutes)
+make serve   # open http://localhost:8000
+```
+
+`make help` lists every target. Each one runs a step below, with the `.venv` tools, so there's no need to activate the venv. Step by step:
+
+```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python scripts/download.py          # PLUTO, StreetEasy, NTAs
