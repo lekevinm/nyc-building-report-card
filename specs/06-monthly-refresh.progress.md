@@ -7,7 +7,7 @@ Spec: `specs/06-monthly-refresh.md`. Branch: `06-monthly-refresh`, from `main` a
 - [x] 1. Write this progress file and commit it.
 - [x] 2. Part A: `macros/rent_exceptions.sql`, with each exempt NTA and why.
 - [x] 3. Part A: `assert_matched_ntas_have_rent.sql` reads the macro. Check: it still passes.
-- [ ] 4. Part A: `tests/assert_rent_exceptions_still_needed.sql` with `severity = 'warn'`. Check: it passes with 0 rows today, and warns if an exempt NTA is given a rent (a temporary local check, not committed).
+- [x] 4. Part A: `tests/assert_rent_exceptions_still_needed.sql` with `severity = 'warn'`. Check: it passes with 0 rows today, and warns if an exempt NTA is given a rent (a temporary local check, not committed).
 - [ ] 5. Part B: `scripts/run_summary.py` writes the run summary as Markdown. Check: run it locally after a dbt build.
 - [ ] 6. Part B: `.github/workflows/monthly-refresh.yml`. Check: the YAML parses, and the commands it runs work locally with the runner's overrides (`make build export docs chart PYTHON=… DBT=…`).
 - [ ] 7. Full `dbt build`, push, PR with the first-run checklist and what Kevin sets in GitHub.
@@ -48,3 +48,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 
 - Step 2: `macros/rent_exceptions.sql` returns both lists, and `dbt compile --inline` shows BX0202,BX1004,BX1104 and BX1001,QN0703,QN1304,BX1004,BX1104. The reasons are Jinja comments, because SQL `--` comments can't sit inside a Jinja expression.
 - Step 3: `assert_matched_ntas_have_rent` reads the macro. The compiled SQL has the same two `not in` lists as before, and the test passes.
+- Step 4: `assert_rent_exceptions_still_needed` (warn) passes with 0 rows. Checked that it flags a stale exemption: on a scratch copy of the database in the session scratchpad (deleted after; `data/` untouched), I gave BX0202 a rent_latest and QN0703 a rent_12m_median. The compiled test returned exactly those two rows.
