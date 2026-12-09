@@ -9,7 +9,7 @@ Spec: `specs/01-makefile.md`. Branch: `01-makefile`, from `main` at 8dd1974.
 - [x] 3. Update the README's "How to run": `make all` first, step-by-step commands kept under it. Check: read the section back.
 - [x] 4. Run `make build export` on the existing `data/nyc.duckdb`. Check: dbt build passes, and `git status docs/data/` shows whether any file changed.
 - [x] 5. Write up the clean-clone check (commands only, not run) for the PR, with the Dec 7 HPD download time.
-- [ ] 6. Push and open the PR.
+- [x] 6. Push and open the PR.
 
 ## Open questions and defaults used
 
