@@ -10,7 +10,7 @@ Spec: `specs/02-dbt-docs-pages.md`. Branch: `02-dbt-docs`, from `main` at e66321
 - [x] 4. Replace `nyc_building_report_card/README.md` with three lines pointing to the root README.
 - [x] 5. `docs` target in the Makefile; generate `docs/dbt/index.html` and print its size (stop if over 10 MB). Check: opens at http://localhost:8000/dbt/ with the lineage graph, and has no row data.
 - [x] 6. README "Docs" line and the "Model docs" footer link on the map page.
-- [ ] 7. Full `dbt build`, push, PR.
+- [x] 7. Full `dbt build`, push, PR.
 
 ## Already missing on main (found in step 1)
 
@@ -42,3 +42,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 - Step 4: `nyc_building_report_card/README.md` now has a title and two lines pointing to the root README, `make build` and the docs site, in place of dbt's starter text.
 - Step 5: `make docs` writes `docs/dbt/index.html`, 2.7 MB (limit 10 MB). It opens at http://localhost:8000/dbt/ with the overview text, and the lineage graph runs from the four raw sources through staging and intermediate to the marts, ending at the "NYC Building Report Card map" exposure. Row-data check: five random PLUTO addresses, five HPD violation IDs, five StreetEasy area names (raw and seed) and four NTA names from the mart were each searched for in the file, and none were found. `catalog.json` has no table stats. The file holds column names, types, descriptions and SQL only. The browser console shows two 404s for `{{ getIcon(...) }}` image URLs. Those come from dbt's own docs template, not from this project, and the icons still render.
 - Step 6: README "Models" section opens with a **Docs:** line linking the Pages URL. The map footer has "Model docs" next to the GitHub link, linking `dbt/` (relative, so it works locally and on Pages). Checked on localhost.
+- Step 7: full `dbt build` PASS=83, NO-OP=1 (the exposure). Pushed and PR opened.
