@@ -16,7 +16,9 @@ renamed as (
         -- 0 means unknown, so it becomes NULL.
         if(cast(yearbuilt as bigint) = 0, null, cast(yearbuilt as bigint)) as yearbuilt,
         cast(latitude as double)      as latitude,
-        cast(longitude as double)     as longitude
+        cast(longitude as double)     as longitude,
+        address,                                        -- street address, e.g. 632 BARBEY STREET (spec 07a)
+        zipcode                                         -- kept as text: an ID, not a number
     from source
 )
 

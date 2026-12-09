@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: mart_building_card
+    description: >
+      One row per rental building in dim_building (142,940), with what the
+      shortlist page's building card shows: address, neighborhood, PLUTO
+      building facts, HPD violation counts and score over the 24-month window,
+      and a monthly count of violations. Derived from public PLUTO and HPD
+      records; it shows where inspectors issued violations, not whether a
+      building is safe. No owner or management names. scripts/export_buildings.py
+      writes it to docs/data/buildings/.
+    columns:
+      - name: bbl
+        description: "Borough-block-lot ID. One row per rental building."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_building')
+                field: bbl
+      - name: address
+        description: "Street address from PLUTO."
+        data_tests:
+          - not_null
+      - name: zipcode
+        description: "ZIP code from PLUTO, as text. NULL for a few buildings."
+      - name: nta_code
+        description: "2020 NTA the building is in. NULL for the 80 buildings that couldn't be placed."
+      - name: nta_name
+        description: "The NTA's name, from mart_neighborhood_profile. NULL when nta_code is."
+      - name: has_elevator
+        description: "True for PLUTO class D (elevator), false for class C (walk-up)."
+        data_tests:
+          - not_null
+      - name: bldgclass
+        description: "DOF building class, e.g. C1 or D7."
+      - name: unitsres
+        description: "Residential units (3 or more)."
+      - name: numfloors
+        description: "Number of floors. Can be fractional; NULL where PLUTO has none."
+      - name: yearbuilt
+        description: "Year built. NULL where PLUTO has 0 (unknown)."
+      - name: violation_count
+        description: "Class A, B and C violations inspected in the window. 0 when none."
+        data_tests:
+          - not_null
+      - name: class_a_count
+        description: "Class A (non-hazardous) violations in the window."
+      - name: class_b_count
+        description: "Class B (hazardous) violations in the window."
+      - name: class_c_count
+        description: "Class C (immediately hazardous) violations in the window."
+      - name: open_count
+        description: "Of the window's violations, how many HPD still shows as open."
+      - name: violation_points
+        description: "Sum of class weights (A = 1, B = 3, C = 5 by default)."
+      - name: violation_score
+        description: "violation_points per 10 residential units, the same score as int_buildings__violations. Higher means more weighted violations per unit, not a safety rating."
+      - name: last_inspection_date
+        description: "Newest inspection date among the building's violations in the window. NULL when it had none (inspections that found nothing aren't in the data)."
+      - name: window_start_month
+        description: "First calendar month of monthly_violation_counts. The same on every row."
+        data_tests:
+          - not_null
+      - name: monthly_violation_counts
+        description: "Violations per calendar month, oldest first, from window_start_month to the month the window ends (25 months; the first and last are partial). Sums to violation_count."
+        data_tests:
+          - not_null

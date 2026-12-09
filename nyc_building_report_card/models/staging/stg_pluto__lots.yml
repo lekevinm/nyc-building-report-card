@@ -21,3 +21,7 @@ models:
         description: "Lot latitude. int_lots__nta uses it to place the lot in an NTA."
       - name: longitude
         description: "Lot longitude. int_lots__nta uses it to place the lot in an NTA."
+      - name: address
+        description: "Street address as PLUTO has it, e.g. 632 BARBEY STREET. Public lot data; no owner fields."
+      - name: zipcode
+        description: "ZIP code, as text. NULL for some lots."
