@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: mart_neighborhood_value
+    description: >
+      One row per 2020 NTA per building type (262 x 3 = 786): 'all' rental
+      buildings, 'elevator' only and 'walkup' only. Each row has the type's
+      condition numbers from public HPD records, the NTA's 12-month median
+      asking rent, and a value index for comparing neighborhoods on rent and
+      cited building condition together. Rent is neighborhood-wide (StreetEasy
+      doesn't split it by building type), so only the condition side changes
+      between an NTA's three rows. The index ranks neighborhoods against each
+      other; it is not a grade of any building, and it says nothing about
+      safety, unit quality or what a lease will cost. The rent and condition
+      percentiles stay as columns so the two parts can be read on their own.
+    columns:
+      - name: nta_building_type_id
+        description: "Key: nta_code and building_type joined with a hyphen, e.g. 'BX0101-all'."
+        data_tests:
+          - unique
+          - not_null
+      - name: nta_code
+        description: "2020 NTA code. Each NTA has three rows, one per building type."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('mart_neighborhood_profile')
+                field: nta_code
+      - name: building_type
+        description: "'all' (every rental building), 'elevator' (PLUTO class D) or 'walkup' (class C)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['all', 'elevator', 'walkup']
+      - name: building_count
+        description: "Rental buildings of this type in the NTA. 0 when it has none. 'all' equals elevator plus walk-up."
+        data_tests:
+          - not_null
+      - name: unit_count
+        description: "Residential units (PLUTO unitsres) in those buildings. 0 when there are none."
+        data_tests:
+          - not_null
+      - name: violations_per_10_units
+        description: "Weighted HPD violation points (A = 1, B = 3, C = 5) over the type's units, times 10, in the 24-month window. The same formula as mart_neighborhood_condition, so the 'all' rows match it. NULL with no buildings of this type."
+      - name: median_building_score
+        description: "Median violation_score of the type's buildings. NULL with no buildings of this type."
+      - name: rent_12m_median
+        description: "The NTA's trailing 12-month median asking rent from mart_neighborhood_profile, for all StreetEasy listings. The same in all three rows of an NTA. NULL with no StreetEasy rent."
+      - name: is_ranked
+        description: "True when the NTA is residential (nta_type 0), has a rent_12m_median, and has at least var('value_min_buildings') (20) rental buildings of this type. Only ranked rows get percentiles and an index."
+        data_tests:
+          - not_null
+      - name: rent_percentile
+        description: "percent_rank() of rent_12m_median among ranked NTAs of the same building type, citywide. 0 = cheapest, 1 = priciest. Ties share the lower value. NULL when not ranked."
+      - name: condition_percentile
+        description: "percent_rank() of violations_per_10_units among ranked NTAs of the same building type, citywide. 0 = fewest weighted violations per 10 units, 1 = the most. NULL when not ranked."
+      - name: value_index
+        description: "round(100 x (1 - (w x rent_percentile + (1 - w) x condition_percentile))), w = var('value_rent_weight') (0.5). 100 = cheapest and least cited among ranked NTAs of this type, 0 = priciest and most cited. A middling index can hide a cheap, much-cited NTA or a pricey, little-cited one, so read it with both percentiles. Relative to other neighborhoods only. NULL when not ranked."

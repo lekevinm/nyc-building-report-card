@@ -1,0 +1,19 @@
+version: 2
+
+exposures:
+  - name: neighborhood_map
+    label: NYC Building Report Card map
+    type: dashboard
+    maturity: medium
+    url: https://lekevinm.github.io/nyc-building-report-card/
+    description: >
+      The Leaflet map on GitHub Pages (docs/index.html). scripts/export.py
+      writes nta.geojson from stg_nta__boundaries and neighborhood_profile.json
+      from mart_neighborhood_profile; scripts/export_condition.py writes
+      neighborhood_condition.json from mart_neighborhood_condition.
+    depends_on:
+      - ref('mart_neighborhood_profile')
+      - ref('mart_neighborhood_condition')
+      - ref('stg_nta__boundaries')
+    owner:
+      name: Kevin Le

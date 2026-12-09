@@ -18,7 +18,9 @@ From the first full run, with violations inspected from 2024-12-06 to 2026-12-05
 - **Spread:** among the 192 neighborhoods with 20+ rental buildings, the median has 16.4 weighted violations per 10 units, and the range runs from 1.0 (Financial District-Battery Park City) to 90.7 (Belmont).
 - **Most cited:** 8 of the 10 neighborhoods with the most weighted violations per 10 units (20+ rental buildings) are in the Bronx: Belmont, Fordham Heights, West Farms, Tremont, Highbridge, Mount Hope, University Heights (North)-Fordham and Mount Eden-Claremont (West). The other two are Flatbush in Brooklyn and Rosebank-Shore Acres-Park Hill on Staten Island.
 - **By borough:** the median Bronx neighborhood (20+ rental buildings) scores 43.1, then Brooklyn 20.0, Staten Island 14.9, Queens 11.2 and Manhattan 5.6.
-- **Rent and condition:** across 171 neighborhoods with both numbers, rent and violations move in opposite directions (Spearman -0.49). The split is at the top: the cheapest and middle thirds by rent both sit near 19 to 20 per 10 units, the priciest third ($3,200+) at 8.6.
+- **Rent and condition:** across 171 neighborhoods with both numbers, rent and violations move in opposite directions (Spearman -0.48). The split is at the top: the cheapest and middle thirds by rent both sit near 19 to 20 per 10 units, the priciest third ($3,200+) at 8.6.
+
+  ![Scatter of 171 neighborhoods: neighborhoods with higher 12-month median asking rents have fewer weighted HPD violations per 10 units (Spearman -0.48). Bronx neighborhoods cluster at low rents and high violation rates; Manhattan neighborhoods at high rents and low rates.](docs/img/rent_vs_violations.png)
 - **Why two numbers:** in Rosebank-Shore Acres-Park Hill, three large complexes on one Park Hill block hold 82% of the neighborhood's points. Its median building scores 0 while its pooled rate is 79. The map shows the pooled rate and the tooltip carries the shares, so one complex can't hide behind a median or stand in for a whole area.
 
 ## Data
@@ -31,6 +33,8 @@ From the first full run, with violations inspected from 2024-12-06 to 2026-12-05
 | HPD Housing Maintenance Code Violations (Open Data wvxf-dwi5) | class, dates, status | violation |
 
 ## Models
+
+**Docs:** every model, column and test, with the lineage graph from raw tables to the map, at [lekevinm.github.io/nyc-building-report-card/dbt](https://lekevinm.github.io/nyc-building-report-card/dbt/). Rebuild it with `make docs`.
 
 ```
 raw (data/nyc.duckdb, loaded as text by scripts/load.py)

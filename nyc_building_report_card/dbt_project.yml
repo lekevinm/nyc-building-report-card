@@ -53,3 +53,11 @@ vars:
   hpd_class_weights: {'A': 1, 'B': 3, 'C': 5}
   # Months of inspections counted, ending at the newest inspection in the data.
   hpd_window_months: 24
+
+  # Value view (specs/05-value-view.md, Dec 2026).
+  # An NTA is ranked for a building type only with at least this many rental
+  # buildings of that type (20 is the same cut as the README findings).
+  value_min_buildings: 20
+  # Weight of the rent percentile in value_index; the condition percentile
+  # gets 1 minus this. 0.5 counts rent and condition equally.
+  value_rent_weight: 0.5
