@@ -6,7 +6,7 @@ Spec: `specs/07-building-shortlist.md`, part 07a. Branch: `07a-building-card`, f
 
 - [x] 1. Record the decision in the spec, write this progress file, commit.
 - [x] 2. Add `address` and `zipcode` to `stg_pluto__lots` and `dim_building`, with yml descriptions. Check: `dbt build -s stg_pluto__lots+` passes.
-- [ ] 3. `mart_building_card` and its yml, with key tests, a relationship to `dim_building`, and singular tests that reconcile counts with `int_buildings__violations`. Check: `dbt build -s +mart_building_card+` passes.
+- [x] 3. `mart_building_card` and its yml, with key tests, a relationship to `dim_building`, and singular tests that reconcile counts with `int_buildings__violations`. Check: `dbt build -s +mart_building_card+` passes.
 - [ ] 4. `scripts/export_buildings.py` writes shards to `docs/data/buildings/`, and it's added to `make export`. Check: number of files, largest file, total size. Over 30 MB: stop and ask.
 - [ ] 5. Full `dbt build`, push, PR.
 
@@ -31,3 +31,4 @@ cd nyc_building_report_card && ../.venv/bin/dbt build
 ## Results
 
 - Step 2: `address` and `zipcode` added to `stg_pluto__lots` and `dim_building`, with descriptions and `not_null` on `dim_building.address`. `dbt build -s stg_pluto__lots+` PASS=51. Side effect: `make tableau`'s buildings.csv now has the two columns too, since it selects `dim_building.*`. Both are public PLUTO fields.
+- Step 3: `mart_building_card` has 142,940 rows. `window_start_month` is 2024-12-01, each monthly list has 25 entries, and 56,648 buildings have no violations in the window, so no last inspection date. Tests: unique, not_null and a relationship to `dim_building` on `bbl`, plus `assert_building_card_reconciles`, which checks every building against `int_buildings__violations` (counts, open count, score) and that each list sums to `violation_count` with one entry per window month. `dbt build -s +mart_building_card+` PASS=83. My first version of the test cross-joined the card with `fct_violations` and took 22 seconds. It now takes 0.04.
