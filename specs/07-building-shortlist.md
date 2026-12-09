@@ -6,6 +6,8 @@ SPEC: Follow-up 4 ("Per-building data on the page: either an address lookup or a
 
 Address lookup or pasted shortlist. Claude Code's default: a shortlist page that takes pasted addresses or BBLs, one per line, and shows a card per building. Addresses turn into BBLs in the browser through NYC Planning Labs GeoSearch (geosearch.planninglabs.nyc, free, no key). Kevin confirms or changes this in the spec.
 
+**Decided by Kevin (Dec 8, 2026): pasted shortlist, the default above.**
+
 ## 07a: building card data (branch `07a-building-card`)
 
 1. Add `address` (and `zipcode`) to `stg_pluto__lots` and `dim_building`. Public PLUTO fields; still no owner name.
