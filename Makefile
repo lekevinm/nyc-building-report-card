@@ -16,7 +16,7 @@ DBT_DIR := nyc_building_report_card
 # 2. A bare `make` prints the help instead of starting a long download.
 .DEFAULT_GOAL := help
 
-.PHONY: help all download load build export chart serve clean
+.PHONY: help all download load build export docs chart serve clean
 
 # 3. Pipeline targets, in run order.
 all: download load build export ## Run the whole pipeline: download, load, build, export
@@ -36,6 +36,10 @@ export: ## Write the map page's data files to docs/data/
 	$(PYTHON) scripts/export_condition.py
 
 # 4. Targets added by later specs: docs (02), chart (03), tableau (08).
+docs: ## Build the dbt docs site into docs/dbt/index.html (one static file)
+	cd $(DBT_DIR) && $(DBT) docs generate --static
+	mkdir -p docs/dbt && cp $(DBT_DIR)/target/static_index.html docs/dbt/index.html
+	@ls -lh docs/dbt/index.html | awk '{print "docs/dbt/index.html: " $$5}'
 chart: ## Draw docs/img/rent_vs_violations.png for the README from the marts
 	$(PYTHON) scripts/make_chart.py
 
